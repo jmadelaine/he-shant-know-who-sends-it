@@ -16,7 +16,7 @@ npm start
 
 Open http://localhost:1843, choose a scene and a present, and save the GIF. There is nothing to install.
 
-The presents are the SVG, PNG, JPEG and WebP pictures in [item-source/](item-source/). Add your own and reload the page. Git ignores the ones you add, so they stay on your computer. White and other plain backgrounds are removed automatically; busy ones, such as a photo of a room, are left as they are.
+The presents are the SVG, PNG, JPEG and WebP pictures in [item-source/](item-source/). Add your own and reload the page. Git ignores the ones you add, so they stay on your computer. White and other plain backgrounds are removed automatically, along with soft shadows on them; busy ones, such as a photo of a room, are left as they are.
 
 ## Code
 

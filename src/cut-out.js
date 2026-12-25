@@ -1,10 +1,13 @@
 // Lifts an item off its plain background, white or any other single colour,
-// and trims the empty space around it.
+// along with any shadow it casts there, and trims the empty space around it.
 
 const PLAIN = 48;       // this close to the background colour counts as background
 const SHADOW = 190;     // a soft shadow may stray this far from it...
 const SHADOW_STEP = 9;  // ...if it darkens gradually...
-const SHADOW_TINT = 16; // ...without changing hue
+const SHADOW_TINT = 6;  // ...and is the background's own colour, only darker
+const CONTACT_SLOPE = 18000; // under the item a shadow darkens faster: by this over the picture's size, per pixel...
+const CONTACT_STEP = 32;     // ...but never by more than this
+const CONTACT_SHARE = 0.1;  // taking more of the item than this means the item itself is being mistaken for shadow
 const SPECK = 0.001;    // leftover islands below this share of the picture are dust
 
 const done = new WeakMap();
@@ -57,25 +60,51 @@ function findBackground(picture, edge) {
   const distance = (i) => Math.hypot(data[i * 4] - back[0], data[i * 4 + 1] - back[1], data[i * 4 + 2] - back[2]);
   if (edge.filter((i) => distance(i) <= PLAIN).length < edge.length * 0.6) return null;
 
+  // A shadow is the background with less light on it, so look for its colour scaled down.
+  const power = back[0] ** 2 + back[1] ** 2 + back[2] ** 2;
+  const light = (i) => (data[i * 4] * back[0] + data[i * 4 + 1] * back[1] + data[i * 4 + 2] * back[2]) / (power || 1);
   const tint = (i) => {
-    const d = [0, 1, 2].map((k) => back[k] - data[i * 4 + k]);
-    return Math.max(...d) - Math.min(...d);
+    const s = light(i);
+    return Math.hypot(...[0, 1, 2].map((k) => data[i * 4 + k] - s * back[k]));
   };
   const step = (i, j) => Math.max(...[0, 1, 2].map((k) => Math.abs(data[i * 4 + k] - data[j * 4 + k])));
 
-  const outside = new Uint8Array(w * h);
-  const queue = edge.filter((i) => distance(i) <= PLAIN);
-  for (const i of queue) outside[i] = 1;
-  while (queue.length) {
-    const i = queue.pop(), x = i % w;
-    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
-      if (j < 0 || j >= w * h || outside[j]) continue;
-      const d = distance(j);
-      if (d <= PLAIN || (d <= SHADOW && tint(j) <= SHADOW_TINT && step(i, j) <= SHADOW_STEP)) {
+  /** Spread from the queued pixels to every neighbour that belongs, and return the ones added. */
+  const flood = (outside, queue, belongs) => {
+    const added = [];
+    while (queue.length) {
+      const i = queue.pop(), x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j < 0 || j >= w * h || outside[j] || !belongs(i, j)) continue;
         outside[j] = 1;
         queue.push(j);
+        added.push(j);
       }
     }
+    return added;
+  };
+
+  const outside = new Uint8Array(w * h);
+  const start = edge.filter((i) => distance(i) <= PLAIN);
+  for (const i of start) outside[i] = 1;
+  flood(outside, start, (i, j) => {
+    const d = distance(j);
+    return d <= PLAIN || (d <= SHADOW && step(i, j) <= SHADOW_STEP && tint(j) <= SHADOW_TINT);
+  });
+
+  // Then the dark, steep part of the shadow, where the item touches the floor. A grey or
+  // black item can look just like it, so if too much goes, stop at a lighter shade instead.
+  const steepest = Math.min(CONTACT_STEP, Math.max(SHADOW_STEP, CONTACT_SLOPE / Math.max(w, h)));
+  const reached = [];
+  for (let i = 0; i < outside.length; i++) if (outside[i]) reached.push(i);
+  const most = (outside.length - reached.length) * CONTACT_SHARE;
+  for (let darkest = 0; darkest < 0.8; darkest += 0.1) {
+    const contact = flood(outside, [...reached], (i, j) => {
+      const s = light(j);
+      return s >= darkest && s < 1 && step(i, j) <= steepest && tint(j) <= SHADOW_TINT;
+    });
+    if (contact.length <= most) break;
+    for (const i of contact) outside[i] = 0;
   }
   return outside;
 }
