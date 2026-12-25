@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>He Shan’t Know Who Sends It</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <main>
+    <canvas id="card" width="1080" height="1080" role="img" aria-label="Animated Christmas card: Scrooge sends an enormous gift to Bob Cratchit."></canvas>
+    <section>
+      <h1>He shan’t know who sends it</h1>
+      <fieldset id="controls">
+        <fieldset><legend>Scene</legend><div id="scenes" class="choices"></div></fieldset>
+        <fieldset><legend>What he’s sending</legend><div id="items" class="choices"></div></fieldset>
+        <div class="row">
+          <label>GIF size
+            <select id="size">
+              <option value="480">480 px</option>
+              <option value="640" selected>640 px</option>
+              <option value="800">800 px</option>
+            </select>
+          </label>
+          <button id="gif" class="primary" type="button">Save GIF</button>
+          <button id="png" type="button">Save PNG</button>
+          <button id="play" type="button">Pause</button>
+        </div>
+      </fieldset>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+.preview/
+
+# Your own pictures stay on your computer; only the default present is shared.
+item-source/*
+!item-source/red-and-white-present.png
